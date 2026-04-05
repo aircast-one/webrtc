@@ -332,6 +332,20 @@ func addCandidatesToMediaDescriptions(
 		mediaDescr.WithValueAttribute("candidate", marshaled)
 	}
 
+	// Check if rtcp-mux is enabled for this media section.
+	// Per RFC 5761 section 5.1.3, when rtcp-mux is in use only component 1
+	// (RTP) candidates should be present. Component 2 (RTCP) candidates are
+	// for separate RTCP transport which contradicts rtcp-mux.
+	// WebKit enforces this strictly and rejects component 2 candidates with
+	// "Failed to setup RTCP mux".
+	rtcpMux := false
+	for _, a := range m.Attributes {
+		if a.Key == sdp.AttrKeyRTCPMux {
+			rtcpMux = true
+			break
+		}
+	}
+
 	for _, c := range candidates {
 		candidate, err := c.ToICE()
 		if err != nil {
@@ -341,8 +355,10 @@ func addCandidatesToMediaDescriptions(
 		candidate.SetComponent(1)
 		appendCandidateIfNew(candidate, mediaDescr.Attributes)
 
-		candidate.SetComponent(2)
-		appendCandidateIfNew(candidate, mediaDescr.Attributes)
+		if !rtcpMux {
+			candidate.SetComponent(2)
+			appendCandidateIfNew(candidate, mediaDescr.Attributes)
+		}
 	}
 
 	if iceGatheringState != ICEGatheringStateComplete {
