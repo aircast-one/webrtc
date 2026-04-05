@@ -95,6 +95,7 @@ type SettingEngine struct {
 		enableSnap           bool
 	}
 	sdpMediaLevelFingerprints                 bool
+	disableExtmapAllowMixed                   bool
 	answeringDTLSRole                         DTLSRole
 	disableCertificateFingerprintVerification bool
 	disableSRTPReplayProtection               bool
@@ -482,6 +483,14 @@ func (e *SettingEngine) DisableSRTCPReplayProtection(isDisabled bool) {
 // some webrtc implementations.
 func (e *SettingEngine) SetSDPMediaLevelFingerprints(sdpMediaLevelFingerprints bool) {
 	e.sdpMediaLevelFingerprints = sdpMediaLevelFingerprints
+}
+
+// DisableExtmapAllowMixed prevents a=extmap-allow-mixed from being added to
+// SDP offers. WebKit (Safari, Tauri WebView) does not support this attribute
+// and throws "The string did not match the expected pattern" on setRemoteDescription.
+// See RFC 8285 section 5.
+func (e *SettingEngine) DisableExtmapAllowMixed() {
+	e.disableExtmapAllowMixed = true
 }
 
 // SetICETCPMux enables ICE-TCP when set to a non-nil value. Make sure that

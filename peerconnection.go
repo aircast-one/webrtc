@@ -2918,7 +2918,7 @@ func (pc *PeerConnection) generateUnmatchedSDP(
 		dtlsFingerprints,
 		pc.api.settingEngine.sdpMediaLevelFingerprints,
 		pc.api.settingEngine.candidates.ICELite,
-		true,
+		!pc.api.settingEngine.disableExtmapAllowMixed,
 		pc.api.mediaEngine,
 		connectionRoleFromDtlsRole(defaultDtlsRoleOffer),
 		candidates,
