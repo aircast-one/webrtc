@@ -95,14 +95,26 @@ func ConfigureTWCCHeaderExtensionSender(mediaEngine *MediaEngine, interceptorReg
 
 // ConfigureTWCCSender will setup everything necessary for generating TWCC reports.
 func ConfigureTWCCSender(mediaEngine *MediaEngine, interceptorRegistry *interceptor.Registry) error {
-	mediaEngine.RegisterFeedback(RTCPFeedback{Type: TypeRTCPFBTransportCC}, RTPCodecTypeVideo)
-	if err := mediaEngine.RegisterHeaderExtension(RTPHeaderExtensionCapability{URI: sdp.TransportCCURI}, RTPCodecTypeVideo); err != nil {
-		return err
-	}
+	return ConfigureTWCCSenderWithCodecTypes(mediaEngine, interceptorRegistry, RTPCodecTypeVideo, RTPCodecTypeAudio)
+}
 
-	mediaEngine.RegisterFeedback(RTCPFeedback{Type: TypeRTCPFBTransportCC}, RTPCodecTypeAudio)
-	if err := mediaEngine.RegisterHeaderExtension(RTPHeaderExtensionCapability{URI: sdp.TransportCCURI}, RTPCodecTypeAudio); err != nil {
-		return err
+// ConfigureTWCCSenderVideoOnly is like ConfigureTWCCSender but only registers
+// transport-cc for video codecs. WebKit (Safari, Tauri WebView) doesn't support
+// transport-cc RTCP feedback on audio codecs (static payload types like PCMU)
+// and fails with "Failed to setup RTCP mux" when creating an answer.
+func ConfigureTWCCSenderVideoOnly(mediaEngine *MediaEngine, interceptorRegistry *interceptor.Registry) error {
+	return ConfigureTWCCSenderWithCodecTypes(mediaEngine, interceptorRegistry, RTPCodecTypeVideo)
+}
+
+// ConfigureTWCCSenderWithCodecTypes registers transport-cc RTCP feedback and
+// header extensions for the specified codec types, and adds the TWCC sender
+// interceptor to the registry.
+func ConfigureTWCCSenderWithCodecTypes(mediaEngine *MediaEngine, interceptorRegistry *interceptor.Registry, codecTypes ...RTPCodecType) error {
+	for _, codecType := range codecTypes {
+		mediaEngine.RegisterFeedback(RTCPFeedback{Type: TypeRTCPFBTransportCC}, codecType)
+		if err := mediaEngine.RegisterHeaderExtension(RTPHeaderExtensionCapability{URI: sdp.TransportCCURI}, codecType); err != nil {
+			return err
+		}
 	}
 
 	generator, err := twcc.NewSenderInterceptor()
