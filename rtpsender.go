@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/pion/interceptor"
+	"github.com/pion/interceptor/pkg/stats"
 	"github.com/pion/randutil"
 	"github.com/pion/rtcp"
 	"github.com/pion/rtp"
@@ -525,5 +526,64 @@ func (r *RTPSender) configureRTXAndFEC() {
 		if !r.api.mediaEngine.isFECEnabled(r.kind, []RTPTransceiverDirection{RTPTransceiverDirectionSendonly}) {
 			trackEncoding.ssrcFEC = SSRC(0)
 		}
+	}
+}
+
+func (r *RTPSender) collectStats(collector *statsReportCollector, statsGetter stats.Getter) {
+	if statsGetter == nil {
+		return
+	}
+
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	mid := ""
+	if r.rtpTransceiver != nil {
+		mid = r.rtpTransceiver.Mid()
+	}
+	now := statsTimestampNow()
+
+	for _, encoding := range r.trackEncodings {
+		if encoding.track == nil || encoding.ssrc == 0 {
+			continue
+		}
+
+		s := statsGetter.Get(uint32(encoding.ssrc))
+		if s == nil {
+			continue
+		}
+
+		collector.Collecting()
+
+		outboundID := fmt.Sprintf("outbound-rtp-%d", uint32(encoding.ssrc))
+		codecID := ""
+		if encoding.track != nil {
+			// Use the sender's codec stats ID if available
+			for _, codec := range r.api.mediaEngine.getCodecsByKind(r.kind) {
+				if codec.statsID != "" {
+					codecID = codec.statsID
+					break
+				}
+			}
+		}
+
+		outboundStats := OutboundRTPStreamStats{
+			Timestamp:       now,
+			Type:            StatsTypeOutboundRTP,
+			ID:              outboundID,
+			SSRC:            encoding.ssrc,
+			Kind:            r.kind.String(),
+			TransportID:     "iceTransport",
+			CodecID:         codecID,
+			Mid:             mid,
+			PacketsSent:     uint32(s.OutboundRTPStreamStats.PacketsSent), //nolint:gosec
+			BytesSent:       s.OutboundRTPStreamStats.BytesSent,
+			HeaderBytesSent: s.OutboundRTPStreamStats.HeaderBytesSent,
+			NACKCount:       s.OutboundRTPStreamStats.NACKCount,
+			FIRCount:        s.OutboundRTPStreamStats.FIRCount,
+			PLICount:        s.OutboundRTPStreamStats.PLICount,
+		}
+
+		collector.Collect(outboundStats.ID, outboundStats)
 	}
 }
