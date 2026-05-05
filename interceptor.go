@@ -70,7 +70,7 @@ func RegisterDefaultInterceptorsWithOptions(mediaEngine *MediaEngine, intercepto
 		return err
 	}
 
-	return ConfigureTWCCSenderWithOptions(mediaEngine, interceptorRegistry, options.twccOptions...)
+	return ConfigureTWCCSenderWithCodecTypes(mediaEngine, interceptorRegistry, RTPCodecTypeVideo, RTPCodecTypeAudio)
 }
 
 // ConfigureStatsInterceptor will setup everything necessary for generating RTP stream statistics.

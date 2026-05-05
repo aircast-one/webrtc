@@ -339,7 +339,7 @@ func addCandidatesToMediaDescriptions(
 	// WebKit enforces this strictly and rejects component 2 candidates with
 	// "Failed to setup RTCP mux".
 	rtcpMux := false
-	for _, a := range m.Attributes {
+	for _, a := range mediaDescr.Attributes {
 		if a.Key == sdp.AttrKeyRTCPMux {
 			rtcpMux = true
 			break
